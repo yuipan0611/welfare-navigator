@@ -273,7 +273,7 @@
 | 4 | `access_token` 存在 localStorage 還是 httpOnly cookie | 待定，牽涉安全性 | 前端＋後端 |
 | 5 | Google Cloud 的 OAuth Client ID 由誰建立、放在誰的帳號 | 待定 | 組長 |
 | 6 | 聊天要不要做「逐字跑出來」（串流） | 第一版不做，一次回傳整段 | 後端 |
-| 7 | 是否加 `GET /api/health`（回 `{"status": "ok"}`） | 試用版已加上（目前只檢查後端本身，還沒檢查 Neon） | 後端 |
+| 7 | 是否加 `GET /api/health`（回 `{"status": "ok"}`） | 試用版已加上（目前只檢查後端本身，還沒檢查 Supabase） | 後端 |
 | 8 | 路徑要不要加版本號（`/api/v1/...`） | 第一版不加 | 全組 |
 
 ## 4. 修改紀錄

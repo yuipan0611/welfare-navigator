@@ -7,6 +7,13 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BACKEND_DIR / ".env")
 
+# ===== 資料庫（Supabase Postgres）=====
+# 優先用 DATABASE_URL（Supabase Dashboard → Connect → Session pooler 的連線字串）；
+# 也可以改用 PGHOST/PGDATABASE/PGUSER/PGPASSWORD 分開填。兩者都沒填時，
+# 福利清單會退回示範資料，方便本機開發。
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+PGHOST = os.getenv("PGHOST", "").strip()
+
 CORS_ORIGINS = [
     origin.strip()
     for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",")

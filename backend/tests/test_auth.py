@@ -1,7 +1,7 @@
 """API D 測試。
 
 一般測試把 Google 驗證和資料庫換成假的，不連網路。
-最後一個測試會真的連 Neon，只在設定 RUN_DB_TESTS=1 時執行，
+最後一個測試會真的連 Supabase，只在設定 RUN_DB_TESTS=1 時執行，
 而且整段在交易裡跑完就 rollback，不會在共用資料庫留下資料。
 """
 import os
@@ -102,7 +102,7 @@ def test_empty_token_is_422(configured):
     assert client.post("/api/auth/google", json={"id_token": ""}).status_code == 422
 
 
-@pytest.mark.skipif(os.getenv("RUN_DB_TESTS") != "1", reason="需要連 Neon，設定 RUN_DB_TESTS=1 才執行")
+@pytest.mark.skipif(os.getenv("RUN_DB_TESTS") != "1", reason="需要連 Supabase，設定 RUN_DB_TESTS=1 才執行")
 def test_upsert_sql_on_real_database_then_rollback():
     from app.database import connect
 

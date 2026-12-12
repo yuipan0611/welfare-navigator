@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, nextTick, onMounted } from 'vue'
-import type { AuthUser, ChatMode, ChatSource, ChatTurn } from './types/api'
+import { ref, nextTick, onMounted } from 'vue'
+import type { AuthUser, ChatMode, ChatSource, ChatTurn, Topic, WelfareSummary } from './types/api'
+import TopicList from './components/TopicList.vue'
+import WelfareList from './components/WelfareList.vue'
 import { sendChat } from './services/chatService'
 import { loadGoogleScript, loginWithGoogle } from './services/authService'
-const input = ref(''), selected = ref('全部'), large = ref(false)
+const input = ref(''), large = ref(false)
 const showLoginNotice = ref(false)
 
 // ===== Google 登入 =====
@@ -55,8 +57,16 @@ const field = ref<HTMLTextAreaElement | null>(null)
 // RAG 系統尚未串接，先直接請模型回答；串好後改成 'rag' 即可，畫面不用改
 const CHAT_MODE: ChatMode = 'baseline'
 const loading = ref(false)
-const topics = [ {icon:'⌂',name:'居住與租屋',text:'讓每一個家，都能安穩落腳',keywords:/租|房|住/}, {icon:'♡',name:'育兒與家庭',text:'陪伴孩子，也支持照顧者',keywords:/孩|育|孕|家庭/}, {icon:'☀',name:'長者與照顧',text:'把照顧的路，走得更安心',keywords:/老|長者|照顧|長照/}, {icon:'↗',name:'工作與就學',text:'為下一步，找到新的可能',keywords:/工作|失業|學|職/} ]
-const filtered = computed(()=>selected.value==='全部'?topics:topics.filter(t=>t.name===selected.value))
+// 目前選到的主題（API B 卡片）：聊天時帶 topic_id，讓檢索優先找這個主題
+const selectedTopic = ref<Topic | null>(null)
+function selectTopic(topic: Topic) {
+  selectedTopic.value = topic
+  nextTick(() => document.getElementById('welfare-list')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
+}
+function askAbout(topic: Topic, welfare: WelfareSummary) {
+  selectedTopic.value = topic
+  example(`我想了解「${welfare.title}」的申請資格和方式`)
+}
 function focusChat(){ document.getElementById('explore')?.scrollIntoView({behavior:'smooth'}); field.value?.focus() }
 function example(text:string){input.value=text;focusChat()}
 // 失敗訊息不放進之後的對話歷史，以免模型以為那是自己說過的話
@@ -76,7 +86,7 @@ async function send() {
   loading.value = true
   await scrollToConversation()
   try {
-    const res = await sendChat({ message: text, history, mode: CHAT_MODE })
+    const res = await sendChat({ message: text, history, mode: CHAT_MODE, topic_id: selectedTopic.value?.id })
     messages.value.push({ role: 'assistant', text: res.reply, sources: res.sources })
   } catch (error) {
     const reason = error instanceof Error ? error.message : '發生未知錯誤，請稍後再試'
@@ -145,9 +155,15 @@ function clearChat() { messages.value = [] }
   <p v-if="loading" class="bubble assistant loading" role="status"><b>福利小幫手</b>正在整理回答…</p>
   <button class="text-button" type="button" :disabled="loading" @click="clearChat">清除對話</button>
 </div>
+<p v-if="selectedTopic" class="topic-notice" role="status">目前主題：{{ selectedTopic.name }}，回答會優先找這個主題的資源。<button class="text-button" type="button" @click="selectedTopic = null">清除</button></p>
 <form @submit.prevent="send"><label class="sr-only" for="story">描述你的生活情況</label><textarea ref="field" id="story" v-model="input" maxlength="2000" placeholder="例如：我剛搬到台北工作，租金負擔有點大，想知道有哪些協助……" @keydown.ctrl.enter.prevent="send"></textarea><div class="form-bottom"><span>用自己的話說就好，我們一起找方向。</span><button class="dark" :disabled="!input.trim() || loading" type="submit">{{ loading ? '回答中…' : '開始對話' }} <span>↗</span></button></div></form></div>
 <div class="examples"><span>也可以這樣開始</span><button @click="example('我想了解租屋相關的協助')">租屋負擔有點大 ↗</button><button @click="example('家裡有長輩需要照顧')">想幫家人找照顧資源 ↗</button><button @click="example('剛有小孩，有哪些育兒支持？')">新手爸媽可以申請什麼？ ↗</button></div><p class="privacy">♧ 不需要提供姓名或身分證字號 · 對話只暫存在這個頁面，重新整理就會清除</p></section>
-<section id="resources" class="resources"><div class="section-head"><div><div class="eyebrow">SUPPORT FOR EVERYDAY LIFE</div><h2>從你在意的生活開始</h2></div><label>探索主題 <select v-model="selected"><option>全部</option><option v-for="t in topics" :key="t.name">{{t.name}}</option></select></label></div><div class="cards"><button v-for="(t,i) in filtered" :key="t.name" class="card" @click="example('我想了解'+t.name+'的福利資源')"><div class="card-top"><span class="icon">{{t.icon}}</span><span>↗</span></div><h3>{{t.name}}</h3><p>{{t.text}}</p><span class="card-number">0{{i+1}} / 探索相關資源</span></button></div></section>
+<section id="resources" class="resources">
+<TopicList @select="selectTopic" />
+<div v-if="selectedTopic" id="welfare-list">
+<WelfareList :topic="selectedTopic" @ask="askAbout" />
+</div>
+</section>
 <section id="guide" class="guide"><div><div class="eyebrow">A LITTLE HELP, EVERY STEP</div><h2>把複雜的事，<br>一步一步變簡單。</h2><p>找到方向，是獲得支持的第一步。</p></div><ol><li><span>01</span><div><h3>說說你的情況</h3><p>從生活需求出發，不知道福利名稱也沒關係。</p></div></li><li><span>02</span><div><h3>探索可能的支持</h3><p>釐清需要的協助，再向官方確認申請資格。</p></div></li><li><span>03</span><div><h3>準備好，走下一步</h3><p>依主管機關公告備妥文件，前往官方管道申請。</p></div></li></ol></section>
 <section id="about" class="about"><span>✦</span><h2>讓資源更靠近，讓生活更有方向。</h2><p>福利導航希望用更容易理解的方式，陪你認識生活中的支持資源。</p><a href="https://bujutong.org/" target="_blank" rel="noopener noreferrer">前往補助通了解福利資訊 ↗</a></section>
 </main><footer><strong>福利導航 Welfare Navigator</strong><p>聊天試用版本 · 回答由 AI 生成，僅供參考<br>實際資格與申請資訊，請以主管機關最新公告為準。</p><a href="#">回到頂端 ↑</a></footer>
