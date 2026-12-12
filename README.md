@@ -7,8 +7,8 @@
 | 部分 | 技術 |
 |---|---|
 | 前端 | Vue.js（Vite） |
-| 後端 | Python、FastAPI、SQLAlchemy |
-| 資料庫 | PostgreSQL（Neon） |
+| 後端 | Python、FastAPI、psycopg |
+| 資料庫 | PostgreSQL（Supabase），設定見 docs/supabase-setup.md |
 
 ## 專案結構
 
@@ -88,9 +88,8 @@ git push
      ```
 2. **VS Code 設定：** 安裝 Microsoft 的 Python 擴充套件後，按 `Ctrl+Shift+P` → **Python: Select Interpreter** → 選擇 `backend\.venv\Scripts\python.exe`。選定後，VS Code 新開的終端機會自動啟用虛擬環境。
    （若直接用 VS Code 開啟 `backend/` 資料夾，通常會自動偵測到 `.venv`。）
-3. **環境變數：** 複製 `backend/.env.example` 為 `backend/.env`，填入 Neon 後台提供的資料庫連線資訊。
-   - 使用本機（無 SSL）的 PostgreSQL 時，將 `PGSSLMODE` 改為 `disable`、`PGCHANNELBINDING` 留空。
-4. **資料庫（SQLAlchemy）：** 建議搭配 psycopg（v3）驅動（連線字串 `postgresql+psycopg://`），它會自動讀取 `.env` 中的 `PG*` 變數（含 SSL 設定）。若改用 asyncpg 等其他驅動，需在程式中另外傳入 SSL 參數。
+3. **環境變數：** 複製 `backend/.env.example` 為 `backend/.env`，填入 Supabase 的 `DATABASE_URL`（步驟見 docs/supabase-setup.md）。沒填時福利清單會退回示範資料。
+4. **資料庫：** 建表與抓資料：`backend/.venv/bin/python scripts/apply_migrations.py` 後跑 `scripts/crawl_welfares.py --write`（在 backend/ 目錄）。
 5. **啟動開發伺服器**（在 `backend/` 目錄下）：
    ```bash
    uvicorn app.main:app --reload
@@ -112,4 +111,4 @@ git push
 
 - 🚫 **絕對不要提交 `.env`、`.env.local` 等含真實金鑰或密碼的檔案。** 本 repo 為**公開**，推上去任何人都看得到。
 - 新增環境變數時，請同步在對應的 `.env.example` 加上**空值或範例值**，並在群組通知組員。
-- 若不慎把密碼或金鑰推上 GitHub，**立即通知組長並到 Neon / 對應服務重設密碼**——刪除 commit 無法真正移除已外流的資訊。
+- 若不慎把密碼或金鑰推上 GitHub，**立即到 Supabase / 對應服務重設密碼**——刪除 commit 無法真正移除已外流的資訊。

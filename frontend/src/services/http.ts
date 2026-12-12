@@ -7,18 +7,13 @@ export class ApiRequestError extends Error {
   }
 }
 
-export async function postJson<T>(path: string, body: unknown, timeoutMs = 30_000): Promise<T> {
+async function requestJson<T>(path: string, init: RequestInit, timeoutMs: number): Promise<T> {
   const base = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '')
   if (!base) throw new ApiRequestError('前端尚未設定 VITE_API_BASE_URL，請檢查 frontend/.env.local')
 
   let response: Response
   try {
-    response = await fetch(`${base}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    })
+    response = await fetch(`${base}${path}`, { ...init, signal: AbortSignal.timeout(timeoutMs) })
   } catch (error) {
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       throw new ApiRequestError('等待太久沒有回應，請稍後再試')
@@ -38,4 +33,20 @@ export async function postJson<T>(path: string, body: unknown, timeoutMs = 30_00
   }
 
   return (await response.json()) as T
+}
+
+export function getJson<T>(path: string, timeoutMs = 30_000): Promise<T> {
+  return requestJson<T>(path, { method: 'GET' }, timeoutMs)
+}
+
+export function postJson<T>(path: string, body: unknown, timeoutMs = 30_000): Promise<T> {
+  return requestJson<T>(
+    path,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    },
+    timeoutMs,
+  )
 }
